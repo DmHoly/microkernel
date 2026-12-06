@@ -1,7 +1,8 @@
-from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
-from ukernel.core import Module, resolve, create_app
+
+from ukernel.core import Module, create_app, resolve
+
 
 def test_order():
     a=Module('data','Data',provides=('query',)); b=Module('report','Report','leaf','data',('query',))
@@ -18,8 +19,8 @@ def test_missing_capability():
 
 def test_demo(tmp_path):
     from uk_data import module as data
-    from uk_report import module as report
     from uk_ml import module as ml
+    from uk_report import module as report
     config=tmp_path/'soft.toml'; config.write_text('[auth]\nenabled = false\n')
     with TestClient(create_app(config,modules=[ml(),report(),data()])) as client:
         assert client.get('/').status_code==200
@@ -28,9 +29,10 @@ def test_demo(tmp_path):
         assert client.get('/modules/ml/app.js').status_code==200
 
 def test_theme_lint_and_scaffold(tmp_path, monkeypatch, capsys):
-    from ukernel.theme import contrast, lint_theme
-    from ukernel.cli import main
     import sys
+
+    from ukernel.cli import main
+    from ukernel.theme import contrast, lint_theme
     assert round(contrast('#000000', '#FFFFFF'), 1) == 21.0 and contrast('red', '#fff') is None
     assert lint_theme({'brand': '#0F766E', 'brand_dark': '#2DD4BF'}) == [] and lint_theme({}) == []
     assert 'white text' in lint_theme({'primary': '#7AA2FF'})[0] and 'dark surface' in lint_theme({'brand_dark': '#1D4ED8'})[0]

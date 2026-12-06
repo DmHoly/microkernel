@@ -205,6 +205,22 @@ export async function mount(root, ui) {
 
 The module owns its content, not the application shell. Its API lives under `/api/<module-id>/` and assets under `/modules/<module-id>/`. Python service contracts can be reused without HTTP inside the process. Async startup/shutdown hooks are optional; setup is synchronous. Full reference: [Plugin SDK](docs/PLUGIN-SDK.md).
 
+## Navigation, accounts and administration
+
+The shell offers two layouts of the same navigation tree. The **sidebar** is collapsible (icons only, remembered per browser) with expandable sections and a drawer on phones. The **header menu** shows each top-level module as a menu whose drop-down lists its sub-pages (Data → Linear regression, Reporting). The reader can switch with the button in the top bar; the Soft sets the default:
+
+```toml
+[shell]
+navigation = "sidebar"   # or "header"
+collapsed = false
+
+[auth]
+enabled = true           # optional: without it every visitor is a local administrator
+guest = true             # adds a "Continue as guest" button (read-only by default)
+```
+
+With authentication on, the first visit to a new instance shows a setup screen (loopback only) that creates the administrator. Administrators then get an **Administration** section: Overview (version, uptime, sessions, sign-in activity), Accounts (create, edit, disable, delete; roles `admin`, `member`, `guest` or custom permissions picked from what the installed modules declare), Modules (the capability inventory) and Security log (sign-ins, failures, account changes). Authentication is entirely optional: with `enabled = false` nothing changes for a local tool.
+
 ## Design system
 
 Every product looks like one family because the Core owns the shell, the components and the tokens, and the Soft supplies only an identity:
@@ -224,10 +240,19 @@ The Core derives hover, tint, focus and dark-mode values, validates the brand co
 pytest -q
 ```
 
-Continuous integration ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` and on every pull request. It installs the core and all catalog plugins in editable mode on Python 3.11 and 3.12, runs `python -m pytest -q`, and runs `ukernel check` on every file in `examples/` so the examples cannot rot.
+Continuous integration ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` and on every pull request. A `test` job installs the core and all catalog plugins on Python 3.11 and 3.12, runs the tests with a 90 % coverage gate, and runs `ukernel check` on every file in `examples/` so the examples cannot rot. An `audit` job runs ruff (lint, imports, bugbear, security rules), mypy, radon (no function above grade C), bandit and pip-audit on the runtime dependencies. The latest results and the remaining limits are in [docs/AUDIT.md](docs/AUDIT.md).
+
+```sh
+pip install -e '.[dev,audit]'
+ruff check src tests plugins && mypy src/ukernel && bandit -q -r src plugins && pytest -q --cov
+```
 
 Development workflow: define the product configuration, install available branches/leaves, identify missing capabilities, implement the smallest new module, test its contract, then reuse it in future products.
 
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## v0.2 — application foundation
 

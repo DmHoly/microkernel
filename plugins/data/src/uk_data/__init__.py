@@ -1,7 +1,10 @@
 from pathlib import Path
-from pydantic import BaseModel, ConfigDict
+
 from fastapi import Depends
+from pydantic import BaseModel, ConfigDict
+
 from ukernel import Module
+
 
 class Row(BaseModel):
     model_config=ConfigDict(allow_inf_nan=False)
@@ -20,4 +23,4 @@ def setup(ctx):
         if len(rows)>10000: raise HTTPException(422,'Maximum 10000 rows')
         result=ctx.store.set('rows',[r.model_dump() for r in rows]);ctx.events.emit('data.updated',{'count':len(result)});return result
 
-def module(): return Module('data','Data',provides=('data.query',),assets=Path(__file__).parent/'static',setup=setup,permission='data.read',icon='database')
+def module(): return Module('data','Data',provides=('data.query',),assets=Path(__file__).parent/'static',setup=setup,permission='data.read',permissions=('data.write',),icon='database')

@@ -2,6 +2,7 @@
 from collections import defaultdict
 from threading import RLock
 
+
 class EventBus:
     def __init__(self): self._handlers=defaultdict(list); self._lock=RLock()
     def subscribe(self, topic, handler):

@@ -15,5 +15,23 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e '.[dev]' -e plugins/data -e plugins/report -e plugins/ml -e plugins/projects -e plugins/kanban
-      - run: python -m pytest -q
+      - run: python -m pytest -q --cov --cov-report=term-missing
       - run: for f in examples/*.toml; do echo "$f" && ukernel check --config "$f"; done
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev,audit]' -e plugins/data -e plugins/report -e plugins/ml -e plugins/projects -e plugins/kanban
+      - name: Lint
+        run: ruff check src tests plugins
+      - name: Types
+        run: mypy src/ukernel
+      - name: Complexity (fail above grade C)
+        run: test -z "$(radon cc src plugins -n D -s)"
+      - name: Security static analysis
+        run: bandit -q -r src plugins
+      - name: Dependency vulnerabilities (runtime dependencies only)
+        run: pip freeze --exclude-editable | grep -i -E '^(fastapi|starlette|uvicorn|pydantic|pydantic-core|anyio|h11|click)==' > /tmp/runtime.txt && pip-audit -r /tmp/runtime.txt --no-deps --disable-pip

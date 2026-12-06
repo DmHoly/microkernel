@@ -7,8 +7,30 @@ version = "0.2.0"
 requires-python = ">=3.11"
 dependencies = ["fastapi>=0.110,<1", "uvicorn>=0.27,<1", "pydantic>=2,<3"]
 [project.optional-dependencies]
-dev = ["pytest", "httpx"]
+dev = ["pytest", "pytest-cov", "httpx"]
+audit = ["ruff", "mypy", "bandit", "radon", "pip-audit"]
 [project.scripts]
 ukernel = "ukernel.cli:main"
 [tool.setuptools.package-data]
 ukernel = ["static/*"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+extend-exclude = ["build"]
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S", "C90", "UP", "SIM", "PL"]
+# E701/E702: compact one-line statements are the project style. PLC0415: the CLI imports lazily on purpose.
+# PLR2004: magic numbers in HTTP status codes and limits. S101: asserts in tests.
+ignore = ["E501", "E701", "E702", "PLR2004", "PLC0415", "S101"]
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "PLR0915"]
+[tool.mypy]
+ignore_missing_imports = true
+[tool.coverage.run]
+source = ["ukernel"]
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

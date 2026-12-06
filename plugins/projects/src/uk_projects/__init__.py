@@ -1,8 +1,10 @@
 from pathlib import Path
-from uuid import uuid4
 from typing import Literal
-from pydantic import BaseModel, Field
+from uuid import uuid4
+
 from fastapi import Depends, HTTPException
+from pydantic import BaseModel, Field
+
 from ukernel import Module
 
 Priority=Literal['low','medium','high']
@@ -36,4 +38,4 @@ def setup(ctx):
     @ctx.router.patch('/tasks/{task_id}',dependencies=[Depends(ctx.permission('projects.write'))])
     def update(task_id:str,body:Move): return move(task_id,body.status)
 
-def module(): return Module('projects','Projects',provides=('projects.tasks','projects.move'),assets=Path(__file__).parent/'static',setup=setup,permission='projects.read',icon='folder')
+def module(): return Module('projects','Projects',provides=('projects.tasks','projects.move'),assets=Path(__file__).parent/'static',setup=setup,permission='projects.read',permissions=('projects.write',),icon='folder')

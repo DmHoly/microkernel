@@ -1,12 +1,16 @@
 import argparse
 import getpass
 import json
-from pathlib import Path
-from importlib.metadata import entry_points
 import re
+import sys
+import tomllib
+from importlib.metadata import entry_points
+from pathlib import Path
+
 import uvicorn
+
 from .core import create_app
-from .security import password_hash
+from .security import account_record
 from .theme import lint_theme
 
 PYPROJECT = '''[build-system]
@@ -42,50 +46,75 @@ PLUGIN_JS = '''export async function mount(root, ui) {
 }
 '''
 
+def _fail(message):
+    print('ukernel: error:', message, file=sys.stderr); raise SystemExit(2)
+
+
+def _read_config(path):
+    with open(path, 'rb') as f: return tomllib.load(f)
+
+
+def cmd_init(args):
+    p = Path(args.directory); p.mkdir(parents=True, exist_ok=True)
+    auth = '[auth]\nenabled = false # Local development only; never expose this profile publicly.\n' if args.dev else '[auth]\nenabled = true\n'
+    with (p / 'soft.toml').open('x') as f:
+        f.write('[soft]\nname = ' + json.dumps(p.resolve().name) + '\n[plugins]\nenabled = []\n[theme]\nbrand = "#0F766E"\nbrand_dark = "#2DD4BF"\n' + auth + '[storage]\npath = ".ukernel/state.sqlite3"\n')
+    print('Created', p / 'soft.toml')
+    print('Next: ukernel new-plugin <id>, pip install -e plugins/<id>, add <id> to [plugins] enabled, then ukernel run' if args.dev
+          else 'Start ukernel run and open the page: the first-run screen creates the administrator (or use ukernel user-add admin --permission "*" --config ' + str(p / 'soft.toml') + ')')
+
+
+def cmd_new_plugin(args):
+    if not re.fullmatch('[a-z][a-z0-9_]*', args.id): _fail('Use a lowercase Python identifier')
+    if args.parent and not re.fullmatch('[a-z][a-z0-9_-]*', args.parent): _fail('Invalid parent')
+    name = 'uk_' + args.id; p = Path(args.directory) / args.id; package = p / 'src' / name; (package / 'static').mkdir(parents=True, exist_ok=False)
+    def fill(text):
+        return (text.replace('@ID@', args.id).replace('@TITLE@', args.id.replace('_', ' ').title()).replace('@PKG@', name)
+                .replace('@KIND@', 'leaf' if args.parent else 'branch').replace('@PARENT@', repr(args.parent)))
+    (p / 'pyproject.toml').write_text(fill(PYPROJECT)); (package / '__init__.py').write_text(fill(PLUGIN_PY)); (package / 'static' / 'app.js').write_text(fill(PLUGIN_JS))
+    print(f'pip install -e {p}; then enable {args.id} in soft.toml')
+
+
+def cmd_modules(args):
+    for ep in entry_points(group='ukernel.modules'): print(ep.name, ep.value)
+
+
+def cmd_check(args):
+    app = create_app(args.config)
+    problems = lint_theme(_read_config(args.config).get('theme', {}))
+    for problem in problems: print('Theme:', problem)
+    print('Valid composition:', ', '.join(m.id for m in app.state.modules))
+    if problems: raise SystemExit(1)
+
+
+def cmd_user_add(args):
+    app = create_app(args.config)
+    password = getpass.getpass('Password: ')
+    if len(password) < 12 or len(password) > 256 or password != getpass.getpass('Confirm: '): _fail('Passwords must match and contain 12–256 characters')
+    def create(old):
+        if old is not None: raise ValueError('User already exists')
+        return account_record(password, args.permission)
+    app.state.store.scope('_users').update(args.username, create)
+
+
+def cmd_run(args):
+    auth = _read_config(args.config).get('auth', {})
+    if args.host not in ('127.0.0.1', 'localhost', '::1'):
+        if not auth.get('enabled', True): _fail('Authentication required for non-loopback binding')
+        if not auth.get('secure_cookie', False): _fail('Enable secure_cookie and use a TLS reverse proxy for non-loopback binding')
+    uvicorn.run(create_app(args.config), host=args.host, port=args.port)
+
+
+COMMANDS = {'init': cmd_init, 'new-plugin': cmd_new_plugin, 'modules': cmd_modules, 'check': cmd_check, 'user-add': cmd_user_add, 'run': cmd_run}
+
+
 def main():
-    parser=argparse.ArgumentParser(prog='ukernel'); sub=parser.add_subparsers(dest='command',required=True)
-    init=sub.add_parser('init'); init.add_argument('directory'); init.add_argument('--dev',action='store_true',help='local development profile: authentication disabled')
-    for name in ('run','check','modules','user-add'):
-        p=sub.add_parser(name); p.add_argument('--config',default='soft.toml')
-        if name=='run': p.add_argument('--port',type=int,default=8000); p.add_argument('--host',default='127.0.0.1')
-        if name=='user-add': p.add_argument('username'); p.add_argument('--permission',action='append',default=[])
-    new=sub.add_parser('new-plugin'); new.add_argument('id'); new.add_argument('--parent'); new.add_argument('--directory',default='plugins')
-    args=parser.parse_args()
-    if args.command=='init':
-        p=Path(args.directory); p.mkdir(parents=True,exist_ok=True)
-        auth='[auth]\nenabled = false # Local development only; never expose this profile publicly.\n' if args.dev else '[auth]\nenabled = true\n'
-        with (p/'soft.toml').open('x') as f: f.write('[soft]\nname = '+json.dumps(p.resolve().name)+'\n[plugins]\nenabled = []\n[theme]\nbrand = "#0F766E"\nbrand_dark = "#2DD4BF"\n'+auth+'[storage]\npath = ".ukernel/state.sqlite3"\n')
-        print('Created',p/'soft.toml')
-        print('Next: ukernel new-plugin <id>, pip install -e plugins/<id>, add <id> to [plugins] enabled, then ukernel run' if args.dev else 'Create your first account with ukernel user-add admin --permission "*" --config '+str(p/'soft.toml')); return
-    if args.command=='new-plugin':
-        if not re.fullmatch('[a-z][a-z0-9_]*',args.id): parser.error('Use a lowercase Python identifier')
-        if args.parent and not re.fullmatch('[a-z][a-z0-9_-]*',args.parent): parser.error('Invalid parent')
-        name='uk_'+args.id; p=Path(args.directory)/args.id; package=p/'src'/name; (package/'static').mkdir(parents=True,exist_ok=False)
-        fill=lambda text:text.replace('@ID@',args.id).replace('@TITLE@',args.id.replace('_',' ').title()).replace('@PKG@',name).replace('@KIND@','leaf' if args.parent else 'branch').replace('@PARENT@',repr(args.parent))
-        (p/'pyproject.toml').write_text(fill(PYPROJECT)); (package/'__init__.py').write_text(fill(PLUGIN_PY)); (package/'static'/'app.js').write_text(fill(PLUGIN_JS))
-        print(f'pip install -e {p}; then enable {args.id} in soft.toml'); return
-    if args.command=='modules':
-        for ep in entry_points(group='ukernel.modules'): print(ep.name,ep.value)
-        return
-    app=create_app(args.config)
-    if args.command=='check':
-        import tomllib
-        with open(args.config,'rb') as f: problems=lint_theme(tomllib.load(f).get('theme',{}))
-        for problem in problems: print('Theme:',problem)
-        print('Valid composition:',', '.join(m.id for m in app.state.modules))
-        if problems: raise SystemExit(1)
-        return
-    if args.command=='user-add':
-        password=getpass.getpass('Password: ')
-        if len(password)<12 or len(password)>256 or password!=getpass.getpass('Confirm: '): parser.error('Passwords must match and contain 12–256 characters')
-        users=app.state.store.scope('_users')
-        def create(old):
-            if old is not None: raise ValueError('User already exists')
-            return {'password':password_hash(password),'permissions':args.permission}
-        users.update(args.username,create);return
-    if args.host not in ('127.0.0.1','localhost','::1'):
-        import tomllib
-        with open(args.config,'rb') as f: cfg=tomllib.load(f)
-        if not cfg.get('auth',{}).get('enabled',True): parser.error('Authentication required for non-loopback binding')
-        if not cfg.get('auth',{}).get('secure_cookie',False): parser.error('Enable secure_cookie and use a TLS reverse proxy for non-loopback binding')
-    uvicorn.run(app,host=args.host,port=args.port)
+    parser = argparse.ArgumentParser(prog='ukernel'); sub = parser.add_subparsers(dest='command', required=True)
+    init = sub.add_parser('init'); init.add_argument('directory'); init.add_argument('--dev', action='store_true', help='local development profile: authentication disabled')
+    for name in ('run', 'check', 'modules', 'user-add'):
+        p = sub.add_parser(name); p.add_argument('--config', default='soft.toml')
+        if name == 'run': p.add_argument('--port', type=int, default=8000); p.add_argument('--host', default='127.0.0.1')
+        if name == 'user-add': p.add_argument('username'); p.add_argument('--permission', action='append', default=[])
+    new = sub.add_parser('new-plugin'); new.add_argument('id'); new.add_argument('--parent'); new.add_argument('--directory', default='plugins')
+    args = parser.parse_args()
+    COMMANDS[args.command](args)

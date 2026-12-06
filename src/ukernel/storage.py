@@ -4,6 +4,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+
 class Store:
     def __init__(self, path):
         self.path = Path(path)
@@ -11,6 +12,7 @@ class Store:
         with self.transaction() as db:
             db.execute('CREATE TABLE IF NOT EXISTS kv (namespace TEXT, key TEXT, value TEXT NOT NULL, PRIMARY KEY(namespace,key))')
             db.execute('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT NOT NULL, expires INTEGER NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, target TEXT, ip TEXT, ok INTEGER NOT NULL)')
 
     @contextmanager
     def transaction(self):
@@ -50,3 +52,9 @@ class Namespace:
     def delete(self,key):
         with self.store.transaction() as db:
             db.execute('DELETE FROM kv WHERE namespace=? AND key=?',(self.name,key))
+
+    def items(self):
+        """Return every key/value pair of the namespace as a dict."""
+        with self.store.transaction() as db:
+            rows = db.execute('SELECT key, value FROM kv WHERE namespace=?',(self.name,)).fetchall()
+        return {key: json.loads(value) for key, value in rows}

@@ -1,15 +1,15 @@
-from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
+from uk_data import module as data
+from uk_kanban import module as kanban
+from uk_projects import module as projects
+from uk_report import module as report
+
 from ukernel import Module, create_app
+from ukernel.core import resolve
+from ukernel.events import EventBus
 from ukernel.security import password_hash
 from ukernel.storage import Store
-from ukernel.events import EventBus
-from ukernel.core import resolve
-from uk_data import module as data
-from uk_report import module as report
-from uk_projects import module as projects
-from uk_kanban import module as kanban
 
 HEAD={'X-UKernel-Request':'1'}
 def app(tmp_path,auth=True):

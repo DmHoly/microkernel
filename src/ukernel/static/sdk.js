@@ -90,6 +90,23 @@ export function sdk(id, signal) {
       }
       return t;
     },
+    notice(text, { tone = '', iconName = 'info' } = {}) {
+      const n = element('div', undefined, `notice ${tone}`.trim()); n.setAttribute('role', 'note');
+      n.append(icon(iconName), element('span', text)); return n;
+    },
+    field(label, control, help) {
+      const f = element('label', undefined, 'field'); f.append(document.createTextNode(label), control);
+      if (help) f.append(element('small', help)); return f;
+    },
+    /** Modal dialog (native <dialog>: focus trap and Escape handling come from the browser). */
+    dialog({ title, content, actions = [], onClose }) {
+      const d = element('dialog'); d.setAttribute('aria-label', title);
+      const head = element('div', undefined, 'dialog-head'), body = element('div', undefined, 'dialog-body'), foot = element('div', undefined, 'dialog-foot');
+      head.append(element('h2', title), button('', { iconName: 'x', variant: 'ghost', small: true, aria: 'Close', onClick: () => d.close() }));
+      body.append(content); foot.append(...actions); d.append(head, body, foot); document.body.append(d);
+      d.addEventListener('close', () => { d.remove(); onClose?.() });
+      d.showModal(); return d;
+    },
     emptyState({ title, text, action, iconName = 'folder' }) {
       const e = element('div', undefined, 'empty'), ico = element('span', undefined, 'ico'); ico.append(icon(iconName));
       e.append(ico, element('b', title)); if (text) e.append(element('span', text)); if (action) e.append(action); return e;
