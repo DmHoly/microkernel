@@ -114,7 +114,7 @@ They answer "how do I show my computation in a browser?". µKernel answers "how 
 The costs are real too:
 
 - A Python-only author cannot write the UI in Python: modules need some JavaScript. For a throwaway prototype, Streamlit or Gradio is much faster.
-- It is v0.2: a tiny catalog, no reactive widget library, no hosting offering, a single process.
+- It is v1.0: a tiny catalog, no reactive widget library, no hosting offering, a single process.
 - The kernel is not a sandbox: install only trusted plugins.
 
 ## Software development layer
@@ -218,6 +218,8 @@ collapsed = false
 enabled = true           # optional: without it every visitor is a local administrator
 guest = true             # adds a "Continue as guest" button (read-only by default)
 ```
+
+![First-run setup, creating an account, the security log, collapsing the sidebar, then the header menu](docs/media/admin.gif)
 
 With authentication on, the first visit to a new instance shows a setup screen (loopback only) that creates the administrator. Administrators then get an **Administration** section: Overview (version, uptime, sessions, sign-in activity), Accounts (create, edit, disable, delete; roles `admin`, `member`, `guest` or custom permissions picked from what the installed modules declare), Modules (the capability inventory) and Security log (sign-ins, failures, account changes). Authentication is entirely optional: with `enabled = false` nothing changes for a local tool.
 

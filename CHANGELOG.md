@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (towards 1.0)
+## 1.0.0 — 2026-12-06
 
 ### Added
 - Collapsible sidebar and an alternative header menu with drop-down sub-pages; layout switch in the top bar, default set by `[shell]`.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 name = "ukernel-report"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["ukernel>=0.2,<0.3"]
+dependencies = ["ukernel>=1.0,<2"]
 [project.entry-points."ukernel.modules"]
 report = "uk_report:module"
 [tool.setuptools.package-data]

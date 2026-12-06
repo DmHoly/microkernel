@@ -1,6 +1,6 @@
 # µKernel Design System and brand guidelines
 
-Status: **implemented in the Core for v0.2.x** except where a section says "planned". The live reference is [`design/specimen.html`](design/specimen.html), a static page that applies the same tokens (open it in a browser; the button toggles light/dark). The Core implementation is `src/ukernel/static/ui.css` (tokens and components), `shell.js` (shell, navigation, theme) and `sdk.js` (component helpers).
+Status: **implemented in the Core for v1.x** except where a section says "planned". The live reference is [`design/specimen.html`](design/specimen.html), a static page that applies the same tokens (open it in a browser; the button toggles light/dark). The Core implementation is `src/ukernel/static/ui.css` (tokens and components), `shell.js` (shell, navigation, theme) and `sdk.js` (component helpers).
 
 What exists today: the three token layers, light and dark themes, the tree-shaped navigation with breadcrumb, the icon sprite, `ui.pageHeader`, `ui.stat`, `ui.table`, `ui.badge`, `ui.button`, `ui.tabs`, `ui.emptyState`, toasts with a tone, chart components in the `data` branch, and a brand-contrast check in `ukernel check`. Planned: modal and drawer, skeleton loaders, a field helper for forms, the `compact` density mode, self-hosted font loading, and `ukernel lint-ui`.
 
