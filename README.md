@@ -6,6 +6,36 @@ A small Python application kernel for assembling business software from reusable
 
 > Build the missing business capability, not the entire application again.
 
+## See it run
+
+Same kernel, three assemblies: the empty shell, a data product and a project board. Only `soft.toml` changes: enabled modules and theme.
+
+![Empty kernel, then Lab Analytics, then Team Board](docs/media/composition.gif)
+
+## Examples
+
+Each example is one configuration file in [`examples/`](examples/). Install the catalog once (see [Quick start](#quick-start)), then pick one:
+
+| Example | Modules | Command |
+|---|---|---|
+| [`empty.toml`](examples/empty.toml) | none: the bare kernel | `ukernel run --config examples/empty.toml` |
+| [`analytics.toml`](examples/analytics.toml) | `data` + leaves `ml`, `report` | `ukernel run --config examples/analytics.toml` |
+| [`board.toml`](examples/board.toml) | `projects` + leaf `kanban` | `ukernel run --config examples/board.toml` |
+| [`soft.toml`](examples/soft.toml) | the full catalog | `ukernel run --config examples/soft.toml` |
+| [`secure.toml`](examples/secure.toml) | the full catalog with authentication enabled | `ukernel user-add admin --permission "*" --config examples/secure.toml`, then `ukernel run --config examples/secure.toml` |
+
+### Lab Analytics: one dataset, several leaves
+
+The `data` branch owns the dataset and publishes it as the `data.query` capability. The regression and reporting leaves consume it through the service registry, without importing each other. Edit the data, save, and both leaves follow. The theme switch is a core feature, no plugin code involved.
+
+![Editing the dataset, then regression and reporting, then dark theme](docs/media/analytics.gif)
+
+### Team Board: a leaf on top of a branch
+
+Tasks are created in the `projects` branch. The `kanban` leaf renders the same tasks through the `projects.tasks` and `projects.move` capabilities.
+
+![Creating tasks in Projects, then moving them across the Kanban board](docs/media/board.gif)
+
 ## Software development layer
 
 µKernel is a layer above web frameworks, not a replacement for them. The unit of reuse is a business capability with its API, services, utilities and optional UI. A software product is a configured assembly of these capabilities.

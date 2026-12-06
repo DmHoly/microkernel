@@ -1,0 +1,14 @@
+# Data branch + its two leaves (regression, reporting), indigo identity.
+# Run: ukernel run --config examples/analytics.toml
+[soft]
+name = "Lab Analytics"
+[plugins]
+enabled = ["data", "ml", "report"]
+[theme]
+primary = "#4f46e5"
+background = "#f5f5fb"
+radius = "6px"
+[auth]
+enabled = false # Local demo only; never expose this profile publicly.
+[storage]
+path = '.ukernel/analytics.sqlite3'

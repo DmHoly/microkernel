@@ -1,0 +1,10 @@
+# The bare kernel: no module, just the shell.
+# Run: ukernel run --config examples/empty.toml
+[soft]
+name = "Empty Soft"
+[plugins]
+enabled = []
+[auth]
+enabled = false # Local demo only; never expose this profile publicly.
+[storage]
+path = '.ukernel/empty.sqlite3'

@@ -1,0 +1,14 @@
+# Projects branch + Kanban leaf only, warm identity.
+# Run: ukernel run --config examples/board.toml
+[soft]
+name = "Team Board"
+[plugins]
+enabled = ["projects", "kanban"]
+[theme]
+primary = "#c2410c"
+background = "#fbf6f1"
+radius = "16px"
+[auth]
+enabled = false # Local demo only; never expose this profile publicly.
+[storage]
+path = '.ukernel/board.sqlite3'
