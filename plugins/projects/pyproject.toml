@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "ukernel-projects"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["ukernel>=0.2,<0.3"]
+[project.entry-points."ukernel.modules"]
+projects = "uk_projects:module"
+[tool.setuptools.package-data]
+uk_projects = ["static/*"]

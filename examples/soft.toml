@@ -1,0 +1,14 @@
+[soft]
+name = "Data Studio"
+[plugins]
+enabled = ["data", "report", "ml", "projects", "kanban"]
+[theme]
+primary = "#176c70"
+background = "#f1f5f5"
+radius = "12px"
+
+[auth]
+enabled = false # Local demo only; never expose this profile publicly.
+
+[storage]
+path = '.ukernel/demo.sqlite3'

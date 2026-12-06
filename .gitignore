@@ -6,3 +6,5 @@ build/
 dist/
 .ukernel/
 *.sqlite3
+build/
+dist/

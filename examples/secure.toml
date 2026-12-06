@@ -1,0 +1,12 @@
+[soft]
+name = "Data Studio"
+[plugins]
+enabled = ["data", "report", "ml", "projects", "kanban"]
+[theme]
+primary = "#176c70"
+radius = "12px"
+[auth]
+enabled = true
+secure_cookie = false # Loopback only. Set true behind HTTPS.
+[storage]
+path = '.ukernel/secure.sqlite3'
