@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-06
+
+### Fixed
+- The Kanban plugin now declares the `projects.write` permission it checks, so `ukernel check` no longer warns and administrators can grant it from its own entry.
+
 ## 1.0.0 — 2026-12-06
 
 ### Added

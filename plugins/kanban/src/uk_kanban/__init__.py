@@ -14,4 +14,4 @@ def setup(ctx):
     ctx.router.get('/tasks')(tasks)
     @ctx.router.patch('/tasks/{task_id}',dependencies=[Depends(ctx.permission('projects.write'))])
     def update(task_id:str,body:Move): return move(task_id,body.status)
-def module(): return Module('kanban','Kanban','leaf','projects',('projects.tasks','projects.move'),assets=Path(__file__).parent/'static',setup=setup,icon='kanban')
+def module(): return Module('kanban','Kanban','leaf','projects',('projects.tasks','projects.move'),assets=Path(__file__).parent/'static',setup=setup,icon='kanban',permissions=('projects.write',))
