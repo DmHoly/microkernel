@@ -4,7 +4,7 @@ Install packages in the application's virtual environment, then explicitly enabl
 
 ## Module contract
 
-`Module(id, title, kind, parent, requires, provides, assets, setup, startup, shutdown, version, sdk_version, permission)`.
+`Module(id, title, kind, parent, requires, provides, assets, setup, startup, shutdown, version, sdk_version, permission, icon)`. `icon` is an optional name from the shell's icon set (see [design system](DESIGN-SYSTEM.md)); it defaults to `folder` for a branch and `box` for a leaf.
 
 - IDs are lowercase and unique; a leaf requires an enabled parent branch. Branches may be nested.
 - `requires` and `provides` describe named service contracts; declare breaking changes using a new capability name (e.g. `data.query.v2`). Only SDK major 1 is supported. Package dependencies use standard Python version ranges.
@@ -18,9 +18,11 @@ Install packages in the application's virtual environment, then explicitly enabl
 
 ## Frontend contract
 
-Package static assets including `app.js`, export `mount(root, ui)`; optionally return a synchronous cleanup function. `ui.api(path, options)` sends same-origin JSON requests with session credentials and request header; `ui.signal` cancels fetches when navigation changes. `ui.element`, `ui.card`, `ui.notify` provide common primitives. All DOM content from external sources must be rendered as text, not raw HTML.
+Package static assets including `app.js`, export `mount(root, ui)`; optionally return a synchronous cleanup function. `ui.api(path, options)` sends same-origin JSON requests with session credentials and request header; `ui.signal` cancels fetches when navigation changes. Primitives and components: `ui.element(tag, text, class)`, `ui.icon(name)`, `ui.badge(text, tone, icon)`, `ui.button(label, {iconName, variant, small, submit, onClick, aria})` (a button is `type="button"` unless `submit: true`), `ui.card(title)`, `ui.pageHeader({title, description, actions})`, `ui.stat({label, value, detail, tone})`, `ui.table(columns, rows)`, `ui.tabs(items, onChange)`, `ui.emptyState({title, text, action, iconName})`, `ui.notify(message, 'success' | 'danger')`. All DOM content from external sources must be rendered as text, not raw HTML (these helpers use `textContent`).
 
-Use `.card`, `.grid`, `.muted`, `.toolbar`, and native forms/buttons/tables. Theme variables: `--primary`, `--background`, `--surface`, `--text`, `--muted`, `--border`, `--radius`, `--font`, `--space`. Scope custom CSS to `[data-module="your_id"]`. Dark mode overrides surface/text tokens. A compiled React/Vue/Angular plugin can export the same mount contract and unmount its framework root on cleanup. These framework adapters are not included or tested. No external CDN scripts under default CSP.
+A branch may publish business components as ES modules under its own assets, for example `/modules/data/components/chart.js` (`scatterChart`, `barChart`, `sparkline`). Its leaves may import them: a branch's published components are part of its public contract, so keep them backward compatible. Use `.card`, `.grid`, `.muted`, `.row`, `.badge`, `.table-wrap` and native forms. Use only the semantic tokens (`--primary`, `--surface`, `--surface-2`, `--text`, `--muted`, `--border`, `--success`/`--warning`/`--danger`/`--info`, `--series-1..8`, `--radius`, `--space-*`, …) and never raw colors; the Soft sets `--brand`, `--brand-dark`, `--radius`, `--font` through `[theme]`. Scope custom CSS to `[data-module="your_id"]` and remove injected `<style>` elements in the cleanup function. Light and dark themes are switched by the shell; tokens adapt automatically. A compiled React/Vue/Angular plugin can export the same mount contract and unmount its framework root on cleanup. These framework adapters are not included or tested. No external CDN scripts under default CSP.
+
+Scaffolding: `ukernel init <dir> [--dev]` writes `soft.toml` (`--dev` disables authentication for local work), and `ukernel new-plugin <id> [--parent <branch>]` writes an installable plugin with a route and a view built on the components above. `ukernel check` validates the composition and the theme's contrast.
 
 ## Release checklist
 

@@ -29,6 +29,7 @@ class Module:
     version: str = "1.0.0"
     sdk_version: int = 1
     permission: str | None = None
+    icon: str = ''
 
 @dataclass
 class Context:
@@ -128,7 +129,7 @@ def create_app(config='soft.toml', *, modules=None):
         visible={m.id for m in ordered if not m.permission or '*' in principal['permissions'] or m.permission in principal['permissions']}
         for m in ordered:
             if m.parent and m.parent not in visible: visible.discard(m.id)
-        return {'soft':cfg.get('soft',{}), 'theme':cfg.get('theme',{}), 'modules':[{'id':m.id,'title':m.title,'kind':m.kind,'parent':m.parent,'ui':bool(m.assets),'version':m.version} for m in ordered if m.id in visible]}
+        return {'soft':cfg.get('soft',{}), 'theme':cfg.get('theme',{}), 'modules':[{'id':m.id,'title':m.title,'kind':m.kind,'parent':m.parent,'ui':bool(m.assets),'version':m.version,'icon':m.icon} for m in ordered if m.id in visible]}
     @app.get('/healthz')
     def health(): return {'status':'ok'}
     def guard(permissions):

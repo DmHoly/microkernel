@@ -9,4 +9,4 @@ dependencies = ["ukernel>=0.2,<0.3"]
 [project.entry-points."ukernel.modules"]
 data = "uk_data:module"
 [tool.setuptools.package-data]
-uk_data = ["static/*"]
+uk_data = ["static/*", "static/components/*"]

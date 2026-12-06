@@ -1,12 +1,12 @@
-# Data branch + its two leaves (regression, reporting), indigo identity.
+# Data branch + its two leaves (regression, reporting), cobalt identity.
 # Run: ukernel run --config examples/analytics.toml
 [soft]
 name = "Lab Analytics"
 [plugins]
 enabled = ["data", "ml", "report"]
 [theme]
-primary = "#4f46e5"
-background = "#f5f5fb"
+brand = "#1D4ED8"
+brand_dark = "#7AA2FF"
 radius = "6px"
 [auth]
 enabled = false # Local demo only; never expose this profile publicly.

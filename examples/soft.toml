@@ -1,11 +1,13 @@
+# The full catalog in the default Kernel teal identity.
+# Run: ukernel run --config examples/soft.toml
 [soft]
 name = "Data Studio"
 [plugins]
 enabled = ["data", "report", "ml", "projects", "kanban"]
 [theme]
-primary = "#176c70"
-background = "#f1f5f5"
-radius = "12px"
+brand = "#0F766E"
+brand_dark = "#2DD4BF"
+radius = "10px"
 
 [auth]
 enabled = false # Local demo only; never expose this profile publicly.

@@ -41,7 +41,7 @@ def test_persistent_plugins(tmp_path):
         assert c.patch('/api/kanban/tasks/'+task['id'],json={'status':'done'},headers=HEAD).status_code==200
         assert c.patch('/api/kanban/tasks/missing',json={'status':'done'},headers=HEAD).status_code==404
     with TestClient(app(tmp_path,False)) as c:
-        assert c.get('/api/report/summary').json()=={'count':1,'mean_y':8}
+        summary=c.get('/api/report/summary').json();assert (summary['count'],summary['mean_y'],summary['stdev_y'])==(1,8,0)
         assert c.get('/api/projects/tasks').json()[0]['status']=='done'
 
 def test_storage(tmp_path):
@@ -64,3 +64,26 @@ def test_lifecycle(tmp_path):
     def stop(ctx):seen.append('stop '+ctx.module.id)
     with TestClient(create_app(p,modules=[Module('b','B','leaf','a',startup=start,shutdown=stop),Module('a','A',startup=start,shutdown=stop)])): pass
     assert seen==['start a','start b','stop b','stop a']
+
+def test_regression_and_distribution(tmp_path):
+    from uk_ml import module as ml
+    config=tmp_path/'soft.toml';config.write_text('[auth]\nenabled = false\n')
+    with TestClient(create_app(config,modules=[data(),report(),ml()])) as c:
+        c.put('/api/data/rows',json=[{'x':x,'y':2*x+1} for x in range(10)],headers=HEAD)
+        fit=c.get('/api/ml/fit').json()
+        assert round(fit['slope'],9)==2 and round(fit['intercept'],9)==1 and round(fit['r2'],9)==1 and len(fit['points'])==10
+        assert round(c.get('/api/ml/predict',params={'x':20}).json()['y'],9)==41
+        c.put('/api/data/rows',json=[{'x':1,'y':1}],headers=HEAD);assert c.get('/api/ml/fit').status_code==422
+        c.put('/api/data/rows',json=[{'x':x,'y':x} for x in range(60)],headers=HEAD)
+        summary=c.get('/api/report/summary').json()
+        assert (summary['min_y'],summary['max_y'])==(0,59) and sum(b['count'] for b in summary['histogram'])==60 and len(summary['histogram'])==6
+        c.put('/api/data/rows',json=[],headers=HEAD);assert c.get('/api/report/summary').json()['histogram']==[]
+
+def test_projects_priority_and_seed(tmp_path):
+    config=tmp_path/'soft.toml';config.write_text('[auth]\nenabled = false\n[[module.projects.seed]]\ntitle = "Seeded"\nstatus = "doing"\npriority = "high"\n')
+    with TestClient(create_app(config,modules=[projects(),kanban()])) as c:
+        seeded=c.get('/api/projects/tasks').json();assert [(t['title'],t['status'],t['priority']) for t in seeded]==[('Seeded','doing','high')]
+        assert c.post('/api/projects/tasks',json={'title':'New'},headers=HEAD).json()['priority']=='medium'
+        assert c.post('/api/projects/tasks',json={'title':'Bad','priority':'urgent'},headers=HEAD).status_code==422
+    with TestClient(create_app(config,modules=[projects(),kanban()])) as c:
+        assert len(c.get('/api/projects/tasks').json())==2

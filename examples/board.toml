@@ -1,14 +1,40 @@
-# Projects branch + Kanban leaf only, warm identity.
+# Projects branch + Kanban leaf, ember identity, with a few demo tasks.
 # Run: ukernel run --config examples/board.toml
 [soft]
 name = "Team Board"
 [plugins]
 enabled = ["projects", "kanban"]
 [theme]
-primary = "#c2410c"
-background = "#fbf6f1"
+brand = "#C2410C"
+brand_dark = "#FB8F5A"
 radius = "16px"
 [auth]
 enabled = false # Local demo only; never expose this profile publicly.
 [storage]
 path = '.ukernel/board.sqlite3'
+
+# Demo content, applied only while the task store is empty.
+[[module.projects.seed]]
+title = "Design the plugin manifest"
+status = "done"
+priority = "high"
+[[module.projects.seed]]
+title = "Write the inventory branch"
+status = "doing"
+priority = "high"
+[[module.projects.seed]]
+title = "Add the stock leaf"
+status = "doing"
+priority = "medium"
+[[module.projects.seed]]
+title = "Test the capability contract"
+status = "todo"
+priority = "high"
+[[module.projects.seed]]
+title = "Document the public API"
+status = "todo"
+priority = "medium"
+[[module.projects.seed]]
+title = "Pick an icon for the module"
+status = "todo"
+priority = "low"

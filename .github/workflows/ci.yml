@@ -16,3 +16,4 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e '.[dev]' -e plugins/data -e plugins/report -e plugins/ml -e plugins/projects -e plugins/kanban
       - run: python -m pytest -q
+      - run: for f in examples/*.toml; do echo "$f" && ukernel check --config "$f"; done

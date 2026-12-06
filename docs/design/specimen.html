@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>µKernel Design System — specimen</title>
+<style>
+/* ============ TOKENS ============
+   Layer 1 — brand: the only values a Soft sets (primary, radius, font).
+   Layer 2 — semantic: derived by the Core; plugins read only these.
+   Layer 3 — components: private to each component.                      */
+:root{
+  /* layer 1: brand INPUTS (defaults = "Kernel teal") */
+  --brand:#0F766E; --brand-dark:#2DD4BF; --radius:10px;
+  --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+
+  /* layer 2: semantic, light */
+  --background:#F6F7F9; --surface:#FFFFFF; --surface-2:#EEF1F5;
+  --border:#E3E6EB; --border-strong:#C9CED6;
+  --text:#131A26; --muted:#5B6577;
+  --success:#006C10; --success-bg:#E6F4E8;
+  --warning:#8A5A00; --warning-bg:#FDF1D8;
+  --danger:#B42318;  --danger-bg:#FCE9E7;
+  --info:#1D4ED8;    --info-bg:#E8EEFE;
+  --radius-sm:calc(var(--radius)*.6); --radius-lg:calc(var(--radius)*1.4);
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --shadow-1:0 1px 2px rgb(16 24 40/.06);
+  --shadow-2:0 8px 24px rgb(16 24 40/.10);
+  --dur-fast:120ms;--dur:200ms;--ease:cubic-bezier(.2,.7,.2,1);
+  /* data-viz (validated reference palette, fixed order, never themed by the Soft) */
+  --series-1:#257de0;--series-2:#f47230;--series-3:#00b894;--series-4:#f2a600;
+  --series-5:#ee7fac;--series-6:#008a17;--series-7:#6a4ce2;--series-8:#ec4647;
+  --grid:#E7E7E7;--axis:#C2C2C2;
+}
+/* brand-derived tokens are recomputed wherever a Soft scope is declared */
+:root,[data-soft]{
+  --primary:var(--brand); --on-primary:#fff;
+  --primary-hover:color-mix(in oklab,var(--primary) 86%,#000);
+  --primary-soft:color-mix(in oklab,var(--primary) 9%,var(--surface));
+  --primary-ring:color-mix(in oklab,var(--primary) 38%,transparent);
+}
+html[data-mode=dark] :is(:root,[data-soft]),html[data-mode=dark]{
+  --primary:var(--brand-dark,color-mix(in oklab,var(--brand) 55%,#fff)); --on-primary:#0E1116;
+}
+html[data-mode=dark]{
+  color-scheme:dark;
+  --background:#0E1116;--surface:#161B22;--surface-2:#1D232C;
+  --border:#2A313B;--border-strong:#3A4350;--text:#E8ECF2;--muted:#98A2B3;
+  --success:#53C556;--success-bg:#12261A;--warning:#FBB315;--warning-bg:#2B2210;
+  --danger:#F97066;--danger-bg:#2E1715;--info:#7AA2FF;--info-bg:#161E33;
+  --shadow-1:0 0 0 1px rgb(255 255 255/.04);--shadow-2:0 12px 32px rgb(0 0 0/.5);
+  --series-1:#338ced;--series-2:#e76624;--series-3:#00a888;--series-4:#d28e05;
+  --series-5:#e24d8b;--series-6:#0aac23;--series-7:#9887ef;--series-8:#eb6263;
+  --grid:#303030;--axis:#474747;
+}
+/* brand presets used by the examples */
+[data-soft=cobalt]{--brand:#1D4ED8;--brand-dark:#7AA2FF;--radius:6px}
+[data-soft=ember]{--brand:#C2410C;--brand-dark:#FB8F5A;--radius:16px}
+[data-soft=violet]{--brand:#4F46E5;--brand-dark:#A5A0FF;--radius:12px}
+[data-soft=teal]{--brand:#0F766E;--brand-dark:#2DD4BF}
+
+/* ============ BASE ============ */
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 var(--font);color:var(--text);background:var(--background);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1180px;margin:0 auto;padding:var(--space-6) var(--space-5) 64px}
+.top{display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-6)}
+.logo{display:flex;align-items:center;gap:var(--space-3);font-weight:700;font-size:20px;letter-spacing:-.02em}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center}
+.top .sub{color:var(--muted);font-size:14px}
+.spacer{flex:1}
+.sec{margin-top:var(--space-7)}
+.sec>h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:var(--space-4)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+.grid{display:grid;gap:var(--space-4)}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+
+/* ============ COMPONENTS (Core) ============ */
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:var(--radius);border:1px solid transparent;font:600 14px var(--font);cursor:pointer;background:var(--primary);color:var(--on-primary);transition:background var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease)}
+.btn:hover{background:var(--primary-hover)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.input:focus-visible,.nav button:focus-visible{outline:3px solid var(--primary-ring);outline-offset:2px}
+.btn.secondary{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.btn.secondary:hover{background:var(--surface-2)}
+.btn.ghost{background:transparent;color:var(--text)}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.danger{background:var(--danger);color:#fff}
+html[data-mode=dark] .btn.danger{color:#0E1116}
+.btn.sm{min-height:32px;padding:0 12px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.input{min-height:40px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:14px var(--font);min-width:200px}
+.field{display:grid;gap:6px;font-size:13px;font-weight:600}
+.field small{font-weight:400;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-1);padding:var(--space-5)}
+.card>header{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-4)}
+.card>header h3{font-size:16px;font-weight:600}
+.card>header p{color:var(--muted);font-size:13px}
+.badge{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font:600 12px var(--font);background:var(--surface-2);color:var(--muted)}
+.badge.branch{background:var(--primary-soft);color:var(--primary)}
+.badge.success{background:var(--success-bg);color:var(--success)}
+.badge.warning{background:var(--warning-bg);color:var(--warning)}
+.badge.danger{background:var(--danger-bg);color:var(--danger)}
+.badge.info{background:var(--info-bg);color:var(--info)}
+.badge svg.i{width:12px;height:12px;stroke-width:2.25}
+.stat{display:grid;gap:4px}
+.stat .l{font-size:13px;color:var(--muted)}
+.stat .v{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.stat .d{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.stat svg.spark{width:100%;height:36px;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--border-strong);text-transform:uppercase;letter-spacing:.04em}
+td{padding:10px 12px;border-bottom:1px solid var(--border)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono);font-size:13px}
+tr:hover td{background:var(--surface-2)}
+.tabs{display:inline-flex;padding:3px;background:var(--surface-2);border-radius:calc(var(--radius) + 3px);gap:2px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:600 13px var(--font);padding:6px 14px;border-radius:var(--radius);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--surface);color:var(--text);box-shadow:var(--shadow-1)}
+.toast{display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-2);font-size:14px;width:fit-content}
+.toast .ok{color:var(--success)}
+.empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:var(--space-6);color:var(--muted);border:1px dashed var(--border-strong);border-radius:var(--radius-lg)}
+.empty .ico{width:44px;height:44px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center}
+.empty b{color:var(--text)}
+
+/* shell: sidebar with a visible tree (the core metaphor: Soft > Branch > Leaf) */
+.shell{display:grid;grid-template-columns:232px 1fr;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--background);box-shadow:var(--shadow-1)}
+.shell aside{background:var(--surface);border-right:1px solid var(--border);padding:var(--space-4) var(--space-3);display:flex;flex-direction:column;gap:2px}
+.shell aside .brand{display:flex;align-items:center;gap:10px;font-weight:700;padding:4px 8px 16px;letter-spacing:-.01em}
+.shell aside .brand .mark{width:28px;height:28px;border-radius:8px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav .grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:12px 8px 4px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--text);font:500 14px var(--font);padding:8px;border-radius:var(--radius-sm);cursor:pointer;text-align:left;transition:background var(--dur-fast) var(--ease)}
+.nav button:hover{background:var(--surface-2)}
+.nav button[aria-current=true]{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.nav .kids{margin-left:17px;padding-left:10px;border-left:1px solid var(--border-strong);display:flex;flex-direction:column;gap:2px}
+.shell .main{padding:var(--space-5);display:grid;gap:var(--space-4);align-content:start}
+.page-h{display:flex;align-items:flex-end;gap:var(--space-4)}
+.page-h h1{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.page-h p{color:var(--muted);font-size:14px}
+.crumb{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-bottom:2px}
+
+/* kanban */
+.col{background:var(--surface-2);border-radius:var(--radius-lg);padding:var(--space-3);display:grid;gap:var(--space-2);align-content:start}
+.col h4{margin:2px 6px 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+.task{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-3);display:grid;gap:8px;box-shadow:var(--shadow-1);font-size:14px}
+.task .m{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px}
+.av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+
+/* swatches & type */
+.sw{border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;background:var(--surface);font-size:12px}
+.sw i{display:block;height:52px}
+.sw div{padding:8px 10px;display:grid;line-height:1.35}
+.sw code{color:var(--muted);font-family:var(--font-mono);font-size:11px}
+.type div{display:flex;align-items:baseline;gap:16px;padding:8px 0;border-bottom:1px solid var(--border)}
+.type span{width:110px;color:var(--muted);font:12px var(--font-mono);flex:none}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="tree" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M12 7.2v4.3M12 11.5c-4 0-6 2-6 5.3M12 11.5c4 0 6 2 6 5.3"/></symbol>
+  <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+  <symbol id="report" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="kanban" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 7v6M15 7v10"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.01"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+</svg>
+<script>
+const I=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#${n}"/></svg>`;
+document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',I(e.dataset.i)))});
+</script>
+
+<div class="wrap">
+  <div class="top">
+    <div class="logo"><span class="mark"><svg class="i" style="width:22px;height:22px;stroke-width:2"><use href="#tree"/></svg></span>µKernel <span class="sub" style="font-weight:400">Design System · specimen</span></div>
+    <span class="spacer"></span>
+    <button class="btn secondary sm" id="mode" type="button" data-i="moon"> Dark / Light</button>
+  </div>
+
+  <!-- 1. THE SAME SHELL, THREE IDENTITIES -->
+  <section class="sec" style="margin-top:0">
+    <h2>1 · One shell, one identity per Soft</h2>
+    <div class="grid" style="grid-template-columns:1fr">
+      <div class="shell" data-soft="cobalt">
+        <aside>
+          <div class="brand"><span class="mark"><svg class="i" style="width:16px;height:16px;stroke-width:2.25"><use href="#tree"/></svg></span>Lab Analytics</div>
+          <nav class="nav" aria-label="Modules">
+            <button aria-current="true" data-i="database"> Data</button>
+            <div class="kids">
+              <button data-i="trend"> Regression</button>
+              <button data-i="report"> Reporting</button>
+            </div>
+          </nav>
+        </aside>
+        <div class="main">
+          <div><div class="crumb">Data</div>
+            <div class="page-h"><div><h1>Data workspace</h1><p>Shared dataset used by regression and reporting.</p></div><span class="spacer"></span><button class="btn secondary sm" data-i="upload"> Import CSV</button><button class="btn sm" data-i="plus"> Add row</button></div></div>
+          <div class="grid g3">
+            <div class="card stat"><span class="l">Observations</span><span class="v">1,284</span><span class="d"><span class="badge success" data-i="trend"> +4.2%</span> vs last import</span></div>
+            <div class="card stat"><span class="l">Slope</span><span class="v">2.04</span><span class="d">R² <b style="color:var(--text)">0.991</b></span></div>
+            <div class="card stat"><span class="l">Missing values</span><span class="v">0.3%</span><span class="d"><span class="badge warning" data-i="warn"> 4 rows</span></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="shell" data-soft="ember">
+        <aside>
+          <div class="brand"><span class="mark"><svg class="i" style="width:16px;height:16px;stroke-width:2.25"><use href="#tree"/></svg></span>Team Board</div>
+          <nav class="nav" aria-label="Modules">
+            <button data-i="folder"> Projects</button>
+            <div class="kids"><button aria-current="true" data-i="kanban"> Kanban</button></div>
+          </nav>
+        </aside>
+        <div class="main">
+          <div><div class="crumb">Projects</div><div class="page-h"><div><h1>Kanban</h1><p>Move tasks through your workflow.</p></div><span class="spacer"></span><button class="btn sm" data-i="plus"> New task</button></div></div>
+          <div class="grid g3" style="gap:12px">
+            <div class="col"><h4>To do <span>2</span></h4>
+              <div class="task">Write the plugin<div class="m"><span class="badge info">leaf</span><span class="av" style="background:var(--series-7)">MD</span></div></div>
+              <div class="task">Add tests<div class="m"><span class="badge">chore</span></div></div></div>
+            <div class="col"><h4>Doing <span>1</span></h4>
+              <div class="task">Ship it<div class="m"><span class="badge warning">due soon</span><span class="av" style="background:var(--series-3)">AL</span></div></div></div>
+            <div class="col"><h4>Done <span>1</span></h4>
+              <div class="task" style="opacity:.75">Design tokens<div class="m"><span class="badge success" data-i="check"> shipped</span><span class="av" style="background:var(--series-2)">JS</span></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. COLOR -->
+  <section class="sec">
+    <h2>2 · Color — the Soft sets one hue, the Core derives the rest</h2>
+    <div class="row" style="margin-bottom:var(--space-4)">
+      <span class="badge" style="height:auto;padding:4px 10px;background:transparent;border:1px dashed var(--border-strong)">Soft theme</span>
+      <span style="color:var(--muted);font-size:14px">only 3 optional keys:</span>
+      <code style="font-family:var(--font-mono);font-size:13px;background:var(--surface-2);padding:2px 8px;border-radius:6px">primary · radius · font</code>
+    </div>
+    <div class="grid g4" style="grid-template-columns:repeat(4,1fr)">
+      <div class="sw" data-soft="teal"><i style="background:var(--primary)"></i><div><b>Kernel teal</b><code>#0F766E · default</code></div></div>
+      <div class="sw" data-soft="cobalt"><i style="background:var(--primary)"></i><div><b>Cobalt</b><code>#1D4ED8 · Lab Analytics</code></div></div>
+      <div class="sw" data-soft="ember"><i style="background:var(--primary)"></i><div><b>Ember</b><code>#C2410C · Team Board</code></div></div>
+      <div class="sw" data-soft="violet"><i style="background:var(--primary)"></i><div><b>Violet</b><code>#4F46E5</code></div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(6,1fr);margin-top:var(--space-4)">
+      <div class="sw"><i style="background:var(--background)"></i><div><b>background</b><code>app canvas</code></div></div>
+      <div class="sw"><i style="background:var(--surface)"></i><div><b>surface</b><code>cards, shell</code></div></div>
+      <div class="sw"><i style="background:var(--surface-2)"></i><div><b>surface-2</b><code>wells, hover</code></div></div>
+      <div class="sw"><i style="background:var(--border-strong)"></i><div><b>border</b><code>hairlines</code></div></div>
+      <div class="sw"><i style="background:var(--text)"></i><div><b>text</b><code>≥ 14:1</code></div></div>
+      <div class="sw"><i style="background:var(--muted)"></i><div><b>muted</b><code>≥ 5.2:1</code></div></div>
+    </div>
+    <div class="row" style="margin-top:var(--space-4)">
+      <span class="badge success" data-i="circle-check"> Success</span>
+      <span class="badge warning" data-i="warn"> Warning</span>
+      <span class="badge danger" data-i="warn"> Danger</span>
+      <span class="badge info" data-i="circle-check"> Info</span>
+      <span style="color:var(--muted);font-size:13px">Status colors are fixed, never themed, and always paired with an icon and a label.</span>
+    </div>
+  </section>
+
+  <!-- 3. TYPE -->
+  <section class="sec">
+    <h2>3 · Typography — system sans, no web font, no CDN</h2>
+    <div class="card type">
+      <div><span>display / 32</span><b style="font-size:32px;letter-spacing:-.03em">Build software by composition</b></div>
+      <div><span>title / 24</span><b style="font-size:24px;letter-spacing:-.02em">Data workspace</b></div>
+      <div><span>heading / 16 600</span><b style="font-size:16px">Dataset</b></div>
+      <div><span>body / 16</span><span style="width:auto;font:16px var(--font);color:var(--text)">Manage the shared dataset used by reporting and machine learning.</span></div>
+      <div><span>dense / 14</span><span style="width:auto;font:14px var(--font);color:var(--text)">Table rows, form labels and sidebar items use the dense size.</span></div>
+      <div><span>caption / 12</span><span style="width:auto;font:12px var(--font);color:var(--muted)">Captions, axis ticks and metadata — never below 12px.</span></div>
+      <div style="border:0"><span>numbers / mono</span><span style="width:auto;font:600 14px var(--font-mono);color:var(--text)">0.04999 &nbsp; 1,284 &nbsp; 2.0400 &nbsp; (tabular, aligned in columns)</span></div>
+    </div>
+  </section>
+
+  <!-- 4. COMPONENTS -->
+  <section class="sec">
+    <h2>4 · Core components</h2>
+    <div class="grid g2">
+      <div class="card">
+        <header><h3>Buttons &amp; inputs</h3></header>
+        <div class="row">
+          <button class="btn" data-i="plus"> Primary</button>
+          <button class="btn secondary">Secondary</button>
+          <button class="btn ghost">Ghost</button>
+          <button class="btn danger">Delete</button>
+          <button class="btn" disabled>Disabled</button>
+        </div>
+        <div class="row" style="margin-top:var(--space-4);align-items:flex-start">
+          <label class="field">Task title<input class="input" placeholder="e.g. Write the plugin"><small>Visible label, helper text underneath.</small></label>
+          <div class="field">View<div class="tabs" role="tablist"><button role="tab" aria-selected="true">Table</button><button role="tab" aria-selected="false">Chart</button><button role="tab" aria-selected="false">JSON</button></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <header><h3>Feedback</h3></header>
+        <div class="toast"><span class="ok" data-i="circle-check"></span>Dataset saved — 2 leaves updated</div>
+        <div class="empty" style="margin-top:var(--space-4);padding:20px"><span class="ico" data-i="folder"></span><b>No tasks yet</b><span style="font-size:14px">Create your first task to see it appear on the board.</span><button class="btn sm" data-i="plus" style="margin-top:6px"> New task</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. DATA-VIZ -->
+  <section class="sec">
+    <h2>5 · Data-viz — provided by the Data branch, colored by Core tokens</h2>
+    <div class="grid" style="grid-template-columns:1.6fr 1fr">
+      <div class="card">
+        <header><div><h3>Regression fit</h3><p>y = 2.04·x + 0.31 · R² 0.991 · n = 10</p></div><span class="spacer"></span><span class="badge branch">leaf · ml</span></header>
+        <svg id="chart" viewBox="0 0 600 260" style="width:100%;height:auto;display:block" role="img" aria-label="Scatter plot of ten observations with a rising linear fit"></svg>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Observations</span><span><i style="background:var(--text);height:2px;border-radius:0;vertical-align:3px"></i>Linear fit</span></div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <header style="padding:var(--space-5) var(--space-5) 0"><h3>Dataset</h3><span class="spacer"></span><span class="badge">10 rows</span></header>
+        <table><thead><tr><th>#</th><th class="n">x</th><th class="n">y</th><th class="n">fit</th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const pts=[[1,2.4],[2,4.3],[3,6.9],[4,8.2],[5,10.6],[6,12.1],[7,14.9],[8,16.2],[9,18.7],[10,20.3]];
+const px=x=>56+x*(528/11), py=y=>222-y*(200/24), slope=2.04, ic=.31;
+let s='';
+for(let y=0;y<=24;y+=6){s+=`<line x1="56" x2="584" y1="${py(y)}" y2="${py(y)}" stroke="var(--grid)"/><text x="46" y="${py(y)+4}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="var(--font-mono)">${y}</text>`}
+for(let x=0;x<=10;x+=2){s+=`<text x="${px(x)}" y="246" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--font-mono)">${x}</text>`}
+s+=`<line x1="56" x2="584" y1="222" y2="222" stroke="var(--axis)"/>`;
+s+=`<line x1="${px(0)}" y1="${py(ic)}" x2="${px(11)}" y2="${py(slope*11+ic)}" stroke="var(--text)" stroke-width="2" stroke-linecap="round"/>`;
+for(const [x,y] of pts) s+=`<circle cx="${px(x)}" cy="${py(y)}" r="5" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2"/>`;
+s+=`<text x="${px(10)+10}" y="${py(slope*10+ic)-10}" font-size="12" font-weight="600" fill="var(--text)">fit</text>`;
+document.getElementById('chart').innerHTML=s;
+document.getElementById('rows').innerHTML=pts.slice(0,7).map(([x,y],i)=>`<tr><td>${i+1}</td><td class="n">${x.toFixed(1)}</td><td class="n">${y.toFixed(1)}</td><td class="n">${(slope*x+ic).toFixed(2)}</td></tr>`).join('');
+document.getElementById('mode').onclick=()=>{const d=document.documentElement;d.dataset.mode=d.dataset.mode==='dark'?'light':'dark'};
+if(location.hash==='#dark')document.documentElement.dataset.mode='dark';
+</script>
+</body>
+</html>

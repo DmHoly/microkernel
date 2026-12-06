@@ -2,39 +2,120 @@
 
 [![CI](https://github.com/DmHoly/microkernel/actions/workflows/ci.yml/badge.svg)](https://github.com/DmHoly/microkernel/actions/workflows/ci.yml)
 
-A small Python application kernel for assembling business software from reusable, installable modules. FastAPI on the backend, native HTML/CSS/JavaScript on the frontend. No mandatory Node.js toolchain.
+A small Python application kernel for assembling business software from reusable, installable modules. FastAPI on the backend, native HTML/CSS/JavaScript on the frontend, one design system for every module. No mandatory Node.js toolchain.
 
 > Build the missing business capability, not the entire application again.
 
+![The same kernel as a data lab (light) and as a team board (dark)](docs/media/hero.png)
+
+## Quickstart: build your own app
+
+µKernel is a **dependency**, not a template to fork. Your application repository holds only what is yours: a `soft.toml` and your plugins.
+
+```text
+my-app/
+├── soft.toml          # product name, theme, enabled modules
+├── requirements.txt   # ukernel + your plugins (+ any catalog plugin you reuse)
+└── plugins/
+    ├── inventory/     # a branch you wrote
+    └── stock/         # a leaf of that branch
+```
+
+```sh
+mkdir my-app && cd my-app
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install "ukernel @ git+https://github.com/DmHoly/microkernel.git"
+
+ukernel init . --dev                            # writes soft.toml (authentication off: local only)
+ukernel new-plugin inventory                    # a branch
+ukernel new-plugin stock --parent inventory     # a leaf of it
+pip install -e plugins/inventory -e plugins/stock
+```
+
+Enable them in `soft.toml`, check the composition, run:
+
+```toml
+[plugins]
+enabled = ["inventory", "stock"]
+```
+
+```sh
+ukernel check      # fails before startup on a missing parent or capability, a cycle, or a brand color with too little contrast
+ukernel run        # http://127.0.0.1:8000  (API documentation: /docs)
+```
+
+![The generated starter plugins in the shared shell](docs/media/quickstart.png)
+
+You now own two packages, each with a manifest, a FastAPI route and a native JavaScript view. Edit `plugins/stock/src/uk_stock/__init__.py` (backend) and `.../static/app.js` (UI). The kernel, shell, navigation, theme, dark mode and components come from the dependency, so a kernel update never touches your code.
+
+To make the install reproducible, commit a `requirements.txt` and pin the kernel to a tag or commit once you rely on it (`...microkernel.git@<tag-or-commit>`):
+
+```text
+ukernel @ git+https://github.com/DmHoly/microkernel.git
+-e plugins/inventory
+-e plugins/stock
+```
+
+To reuse a plugin of this repository's catalog (they are not on PyPI), install it from its subdirectory and add its ID to `enabled`:
+
+```sh
+pip install "ukernel-data @ git+https://github.com/DmHoly/microkernel.git#subdirectory=plugins/data"
+```
+
+Installing a package makes it discoverable; enabling it in `soft.toml` makes it part of the application. Restart after changing composition.
+
 ## See it run
 
-Same kernel, three assemblies: the empty shell, a data product and a project board. Only `soft.toml` changes: enabled modules and theme.
+Same kernel, three assemblies: the empty shell, a data product and a project board. Only `soft.toml` changes: enabled modules, brand color, radius.
 
 ![Empty kernel, then Lab Analytics, then Team Board](docs/media/composition.gif)
 
 ## Examples
 
-Each example is one configuration file in [`examples/`](examples/). Install the catalog once (see [Quick start](#quick-start)), then pick one:
+Each example is one configuration file in [`examples/`](examples/). To try them, clone this repository and install the catalog (see [Run the catalog from this repository](#run-the-catalog-from-this-repository)), then pick one:
 
 | Example | Modules | Command |
 |---|---|---|
 | [`empty.toml`](examples/empty.toml) | none: the bare kernel | `ukernel run --config examples/empty.toml` |
 | [`analytics.toml`](examples/analytics.toml) | `data` + leaves `ml`, `report` | `ukernel run --config examples/analytics.toml` |
-| [`board.toml`](examples/board.toml) | `projects` + leaf `kanban` | `ukernel run --config examples/board.toml` |
+| [`board.toml`](examples/board.toml) | `projects` + leaf `kanban`, with demo tasks | `ukernel run --config examples/board.toml` |
 | [`soft.toml`](examples/soft.toml) | the full catalog | `ukernel run --config examples/soft.toml` |
 | [`secure.toml`](examples/secure.toml) | the full catalog with authentication enabled | `ukernel user-add admin --permission "*" --config examples/secure.toml`, then `ukernel run --config examples/secure.toml` |
 
+State is stored in a SQLite file next to the configuration file (`.ukernel/`, ignored by git).
+
 ### Lab Analytics: one dataset, several leaves
 
-The `data` branch owns the dataset and publishes it as the `data.query` capability. The regression and reporting leaves consume it through the service registry, without importing each other. Edit the data, save, and both leaves follow. The theme switch is a core feature, no plugin code involved.
+The `data` branch owns the dataset and publishes it as the `data.query` capability. The regression and reporting leaves consume it through the service registry, without importing each other, and draw with the branch's chart components. Add a row, save, and both leaves follow; the theme switch is a Core feature.
 
-![Editing the dataset, then regression and reporting, then dark theme](docs/media/analytics.gif)
+![Adding a data point, then prediction, reporting and the dark theme](docs/media/analytics.gif)
 
 ### Team Board: a leaf on top of a branch
 
-Tasks are created in the `projects` branch. The `kanban` leaf renders the same tasks through the `projects.tasks` and `projects.move` capabilities.
+Tasks are planned in the `projects` branch. The `kanban` leaf renders the same tasks through the `projects.tasks` and `projects.move` capabilities, with drag and drop and keyboard-reachable arrow buttons.
 
-![Creating tasks in Projects, then moving them across the Kanban board](docs/media/board.gif)
+![Creating a task in Projects, then dragging cards across the Kanban board](docs/media/board.gif)
+
+## Why not Streamlit, Gradio or Dash?
+
+They answer "how do I show my computation in a browser?". µKernel answers "how do I assemble a product from modules I reuse from one product to the next?". The overlap is real (Python on the server, a browser UI, no frontend toolchain), the unit of work is not:
+
+| | Streamlit | Gradio | Dash | µKernel |
+|---|---|---|---|---|
+| Unit of work | a script | a function or a `Blocks` | an app (layout and callbacks) | an installable module with a manifest |
+| UI written in | Python | Python | Python | native JavaScript (any framework) served as static assets |
+| Execution model | script reruns on interaction | function call | callbacks | REST API and a client |
+| Structure | one script or pages | one interface | pages | Soft / Branch / Leaf tree plus a capability graph |
+| Reuse | copy code, or pip components | same | same | install the module in any compatible product |
+| Checked before startup | no | no | no | missing or incompatible dependencies, cycles, SDK version |
+| Permissions, storage, events | outside the core model | outside the core model | outside the core model | in the Core, inherited along the tree |
+| Visual identity | app theme | themes | your choice | tokens set by the Soft, applied to every plugin |
+
+The costs are real too:
+
+- A Python-only author cannot write the UI in Python: modules need some JavaScript. For a throwaway prototype, Streamlit or Gradio is much faster.
+- It is v0.2: a tiny catalog, no reactive widget library, no hosting offering, a single process.
+- The kernel is not a sandbox: install only trusted plugins.
 
 ## Software development layer
 
@@ -58,9 +139,9 @@ graph TD
 
 Branches may also contain branches. The module tree controls ownership and navigation; the capability dependency graph controls initialization. A leaf is not standalone: it is portable only to a compatible context.
 
-## Quick start
+## Run the catalog from this repository
 
-Python 3.11+. From the repository root:
+To work on µKernel itself or try the examples (Python 3.11+, from the repository root):
 
 ```sh
 python -m venv .venv
@@ -71,27 +152,15 @@ ukernel run --config examples/soft.toml
 
 Open http://127.0.0.1:8000 (API documentation: `/docs`). On Windows activate with `.venv\Scripts\activate`.
 
-To start a new product:
-
-```sh
-ukernel init my-product
-cd my-product
-# Edit soft.toml to select installed modules and theme.
-ukernel user-add admin --permission "*"
-ukernel run
-```
-
-Installing a package makes it discoverable; enabling it in `soft.toml` makes it part of the application. This separation is intentional. Restart after changing composition.
-
 ## Plugin catalog
 
 | Package (local install path) | ID | Kind | Status |
 |---|---|---|---|
-| `plugins/data` | `data` | Branch | Editable persistent dataset and query capability |
-| `plugins/report` | `report` | Leaf of data | Summary report |
-| `plugins/ml` | `ml` | Leaf of data | Ordinary least squares regression |
-| `plugins/projects` | `projects` | Branch | Persistent task management |
-| `plugins/kanban` | `kanban` | Leaf of projects | Task workflow board |
+| `plugins/data` | `data` | Branch | Editable dataset (table, CSV import), `data.query` capability, chart components (`scatterChart`, `barChart`, `sparkline`) |
+| `plugins/report` | `report` | Leaf of data | Summary statistics, distribution, CSV export |
+| `plugins/ml` | `ml` | Leaf of data | Ordinary least squares: slope, intercept, R², prediction |
+| `plugins/projects` | `projects` | Branch | Persistent tasks with priorities, optional demo seed |
+| `plugins/kanban` | `kanban` | Leaf of projects | Drag-and-drop workflow board |
 | Future: PCA / classification | — | Leaves of data | Planned |
 
 Each package has its own `pyproject.toml` and can be installed into the same virtual environment as the kernel. These packages are not published to PyPI.
@@ -99,6 +168,7 @@ Each package has its own `pyproject.toml` and can be installed into the same vir
 ## Build a module
 
 ```python
+from pathlib import Path
 from ukernel import Module
 
 def setup(ctx):
@@ -108,45 +178,45 @@ def setup(ctx):
         return {'count': len(query())}
 
 def module():
-    return Module('count', 'Count', 'leaf', 'data',
-                  requires=('data.query',), setup=setup)
+    return Module('count', 'Count', 'leaf', 'data', requires=('data.query',),
+                  assets=Path(__file__).parent / 'static', setup=setup, icon='table')
 ```
 
-Declare the factory in the plugin package's `pyproject.toml`:
+Declare the factory in the plugin package's `pyproject.toml` (`ukernel new-plugin` writes all of this for you):
 
 ```toml
 [project.entry-points."ukernel.modules"]
-count = "my_count:module"
+count = "uk_count:module"
 ```
 
-For UI, set `assets=Path(__file__).parent / 'static'`, include static files as package data, and provide `static/app.js`:
+The UI is a native ES module, `static/app.js`, that exports `mount(root, ui)`:
 
 ```javascript
 export async function mount(root, ui) {
-  const data = await ui.api('count');
-  root.append(ui.element('h1', `Rows: ${data.count}`));
+  const { count } = await ui.api('count');
+  root.append(
+    ui.pageHeader({ title: 'Count', description: 'Rows in the shared dataset.' }),
+    ui.stat({ label: 'Rows', value: String(count) }));
   return () => { /* remove listeners or timers */ };
 }
 ```
 
-The module owns its content, not the application shell. Its API lives under `/api/<module-id>/` and assets under `/modules/<module-id>/`. Python service contracts can be reused without HTTP inside the process. Async startup/shutdown hooks are optional; setup is synchronous.
+`ui` provides `api`, `pageHeader`, `stat`, `table`, `badge`, `button`, `tabs`, `emptyState`, `card`, `icon`, `notify(message, 'success' | 'danger')`, `element`. A branch can publish business components for its leaves, for example `import { scatterChart } from '/modules/data/components/chart.js'`.
 
-## Visual consistency
+The module owns its content, not the application shell. Its API lives under `/api/<module-id>/` and assets under `/modules/<module-id>/`. Python service contracts can be reused without HTTP inside the process. Async startup/shutdown hooks are optional; setup is synchronous. Full reference: [Plugin SDK](docs/PLUGIN-SDK.md).
 
-The product supplies design tokens, the core owns the navigation and page shell, branches may supply reusable business UI components, and leaves render content. Modules should use the shared CSS classes and variables, scope custom CSS to their mount root, and return a cleanup function when necessary.
+## Design system
+
+Every product looks like one family because the Core owns the shell, the components and the tokens, and the Soft supplies only an identity:
 
 ```toml
-[soft]
-name = "Data Studio"
-[plugins]
-enabled = ["data", "report", "ml"]
 [theme]
-primary = "#176c70"
-background = "#f1f5f5"
-radius = "12px"
+brand = "#1D4ED8"        # light-mode brand color (white text on it must reach 4.5:1)
+brand_dark = "#7AA2FF"   # optional dark-mode brand color
+radius = "6px"           # optional: sharp (6px) to soft (16px)
 ```
 
-The SDK provides native DOM helpers, cards, notifications, cancellation and a namespaced API client. A React/Vue/Angular adapter can implement the same `mount(root, ui)` contract with compiled assets; adapters are not included yet. A shared Web Components library is a future extension, not a requirement for using the core.
+The Core derives hover, tint, focus and dark-mode values, validates the brand contrast in `ukernel check`, and exposes semantic tokens (`--surface`, `--text`, `--success`, `--series-1`…) that plugins use instead of raw colors. Light and dark themes, an icon set, a tree-shaped navigation, and a validated data-viz palette are included. See the [design system and brand guidelines](docs/DESIGN-SYSTEM.md) and the [live specimen](docs/design/specimen.html).
 
 ## Development and quality
 
@@ -154,7 +224,7 @@ The SDK provides native DOM helpers, cards, notifications, cancellation and a na
 pytest -q
 ```
 
-Continuous integration ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` and on every pull request. It installs the core and all catalog plugins in editable mode on Python 3.11 and 3.12, then runs `python -m pytest -q`.
+Continuous integration ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` and on every pull request. It installs the core and all catalog plugins in editable mode on Python 3.11 and 3.12, runs `python -m pytest -q`, and runs `ukernel check` on every file in `examples/` so the examples cannot rot.
 
 Development workflow: define the product configuration, install available branches/leaves, identify missing capabilities, implement the smallest new module, test its contract, then reuse it in future products.
 
@@ -172,7 +242,7 @@ ukernel check --config examples/soft.toml
 ukernel run --config examples/soft.toml
 ```
 
-The local demo allows editing a shared dataset, generating a summary, fitting linear regression, creating tasks, and moving tasks through Kanban. State survives restarts. Data and Projects are independent branches; Reporting and ML require Data; Kanban requires Projects. All use the same shell and theme.
+The local demo allows editing a shared dataset (table or CSV import), generating a summary, fitting linear regression with prediction, creating prioritized tasks, and moving tasks through Kanban by drag and drop. State survives restarts. Data and Projects are independent branches; Reporting and ML require Data; Kanban requires Projects. All use the same shell and theme.
 
 ### Secure local workspace
 

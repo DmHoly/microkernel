@@ -3,7 +3,8 @@ name = "Data Studio"
 [plugins]
 enabled = ["data", "report", "ml", "projects", "kanban"]
 [theme]
-primary = "#176c70"
+brand = "#0F766E"
+brand_dark = "#2DD4BF"
 radius = "12px"
 [auth]
 enabled = true

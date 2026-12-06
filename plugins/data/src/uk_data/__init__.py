@@ -8,7 +8,8 @@ class Row(BaseModel):
     x:float
     y:float
 
-DEFAULT=[{'x':1,'y':2.1},{'x':2,'y':3.9},{'x':3,'y':6.2},{'x':4,'y':8.0}]
+DEFAULT=[{'x':1,'y':2.4},{'x':2,'y':4.3},{'x':3,'y':6.9},{'x':4,'y':8.2},{'x':5,'y':10.6},{'x':6,'y':12.1},
+         {'x':7,'y':14.9},{'x':8,'y':16.2},{'x':9,'y':18.7},{'x':10,'y':20.3},{'x':11,'y':22.8},{'x':12,'y':24.4}]
 def setup(ctx):
     def query(): return ctx.store.get('rows',DEFAULT)
     ctx.provide('data.query',query)
@@ -19,4 +20,4 @@ def setup(ctx):
         if len(rows)>10000: raise HTTPException(422,'Maximum 10000 rows')
         result=ctx.store.set('rows',[r.model_dump() for r in rows]);ctx.events.emit('data.updated',{'count':len(result)});return result
 
-def module(): return Module('data','Data',provides=('data.query',),assets=Path(__file__).parent/'static',setup=setup,permission='data.read')
+def module(): return Module('data','Data',provides=('data.query',),assets=Path(__file__).parent/'static',setup=setup,permission='data.read',icon='database')
